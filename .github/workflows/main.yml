@@ -1,3 +1,131 @@
+name: Enterprise CI Pipeline
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Node.js version
+        required: false
+        default: '22'
+        type: string
+    secrets:
+      API_TOKEN:
+        required: false
+      DOCKER_USER:
+        required: false
+      DOCKER_PASSWORD:
+        required: false
+
+  push:
+    branches:
+      - main
+      - master
+      - develop
+      - 'feature/**'
+
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        default: development
+        type: choice
+        options:
+          - development
+          - staging
+          - production
+      deploy_tests:
+        description: Run integration tests?
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: ${{ inputs.node-version || '22' }}
+  IMAGE_NAME: ${{ format('{0}/zomato_new', secrets.DOCKER_USER || github.repository_owner) }}
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  build:
+    name: Build, Test and Analyze React Application
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Display Versions
+        run: |
+          node --version
+          npm --version
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          build-mode: none
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Verify Installed Packages
+        run: npm ls --depth=0
+
+      - name: Run ESLint
+        run: npm run lint
+
+      # Detects the common React test runners and runs them in coverage mode.
+      # For Vitest, add a matching @vitest/coverage-v8 or @vitest/coverage-istanbul package.
+      - name: Run Unit Tests with Coverage
+        env:
+          CI: 'true'
+        run: |
+          TEST_FRAMEWORK="$(node -e "const p=require('./package.json'); const d={...(p.dependencies||{}),...(p.devDependencies||{})}; console.log(d.vitest ? 'vitest' : d['react-scripts'] ? 'cra' : d.jest ? 'jest' : 'unknown')")"
+          echo "Detected test framework: ${TEST_FRAMEWORK}"
+
+          case "${TEST_FRAMEWORK}" in
+            vitest)
+              npx --no-install vitest run --coverage
+              ;;
+            cra)
+              CI=true npm test -- --coverage --watchAll=false
+              ;;
+            jest)
+              npx --no-install jest --coverage --runInBand
+              ;;
+            *)
+              echo "::error::Could not detect Vitest, Create React App, or Jest in package.json. Configure a test runner and coverage command."
+              exit 1
+              ;;
+          esac
+
+      - name: Upload Coverage Report
+        if: always() && hashFiles('coverage/**') != ''
+        uses: actions/upload-artifact@v4
         with:
           name: coverage-report
           path: coverage/
