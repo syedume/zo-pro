@@ -5,6 +5,16 @@ name: Enterprise CI Pipeline
 # Trigger
 # ─────────────────────────────────────────────
 on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: 'Node.js version'
+        required: false
+        default: '22'
+        type: string
+    secrets:
+      API_TOKEN:
+        required: false
   push:
     branches:
       - main
@@ -55,7 +65,7 @@ concurrency:
 # Global Environment Variables
 # ─────────────────────────────────────────────
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: ${{ inputs.node-version || '22' }}
   IMAGE_NAME:  ${{ secrets.DOCKER_USER }}/zomato_new
   IMAGE_TAG: ${{ github.sha }}
 

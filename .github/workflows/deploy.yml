@@ -6,7 +6,7 @@ on:
 
 jobs:
   trigger-build:
-    uses: syedume/Zomato-Project.git/.github/workflows/main.yml@main
+    uses: "./.github/workflows/main.yml"
     with:
       node-version: '20'
     secrets:

@@ -1,17 +1,14 @@
 version: 2
 updates:
   - package-ecosystem: "npm"
-    directory: "/" 
+    directory: "/"
     schedule:
-    interval: "weekly" 
-  open-pull-requests-limit: 10 
-
-  labels:
-    - dependencies
-    - security
-
-  commit-message:
-  prefix: "deps" 
-
-  reviewers:
-    - syedume
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - security
+    commit-message:
+      prefix: "deps"
+    allow:
+      - dependency-name: "syedume"
