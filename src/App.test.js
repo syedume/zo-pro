@@ -6,6 +6,8 @@ describe('Zomato application tests', () => {
   test('application renders successfully', () => {
     render(<App />);
 
-    expect(screen.getByText(/zomato/i)).toBeInTheDocument();
+    const elements = screen.getAllByText(/zomato/i);
+
+    expect(elements.length).toBeGreaterThan(0);
   });
 });
