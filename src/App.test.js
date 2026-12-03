@@ -1,11 +1,11 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import App from './App';
 
 describe('Zomato application tests', () => {
   test('application renders successfully', () => {
-    const { container } = render(<App />);
+    render(<App />);
 
-    expect(container.firstChild).not.toBeNull();
+    expect(screen.getByText(/zomato/i)).toBeInTheDocument();
   });
 });
